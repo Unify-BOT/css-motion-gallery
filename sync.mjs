@@ -9,6 +9,16 @@ const keys = [...html.matchAll(/<article class="tile" data-key="([a-z0-9-]+)"/g)
 const blocks = css.split(/\/\* @motion ([a-z0-9-]+) \*\//).slice(1);
 const ids = blocks.filter((_, i) => i % 2 === 0);
 
+assert.equal(keys.length, 64, '64種類の見本を維持');
+const script = readFileSync(new URL('gallery.js', import.meta.url), 'utf8');
+const explanationSource = script.match(/const explanations = (\{[\s\S]*?\});/);
+assert.ok(explanationSource, '日本語の説明データが存在すること');
+const explanations = JSON.parse(explanationSource[1]);
+assert.deepEqual(Object.keys(explanations).sort(), [...keys].sort(), '全64種類に説明を設定');
+for (const key of keys) {
+  const [description, use] = explanations[key].split('｜');
+  assert.ok(description && use && /[ぁ-んァ-ヶ一-龠]/.test(description+use), '日本語の説明と用途が必要: ' + key);
+}
 assert.ok(keys.length);
 assert.equal(keys.length, new Set(keys).size, 'Duplicate gallery key');
 assert.deepEqual(ids, keys, 'Match CSS blocks to gallery items in the same order');
